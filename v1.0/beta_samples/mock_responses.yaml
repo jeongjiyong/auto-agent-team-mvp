@@ -1,0 +1,133 @@
+research_worker:
+  frontmatter:
+    sources:
+      - title: "BI Payment Report"
+        url: "https://www.bi.go.id/example"
+        accessed_at: "2026-05-20T12:00:00Z"
+  body_md: |
+    # 동남아 결제 리서치 (초안)
+    > 1차 자료 수집 완료.
+    ## Scope
+    VN/ID/TH/PH 4개국, 2023-2025 결제 규제와 톱5 사업자 동향.
+    ## Methodology
+    각국 중앙은행 공식 문서를 1차 자료로 수집, 점유율 교차 검증.
+    ## Findings
+    - VN/ID는 QR 기반 instant payment 보급 빠름.
+    - TH PromptPay 사용자 비중 ≥80%.
+    - PH는 e-wallet 양강 GCash/Maya 시장 다수 점유.
+    ## Gaps
+    - 라오스/캄보디아 데이터 제외.
+
+research_reviewer:
+  frontmatter:
+    sources:
+      - title: "BI Payment Report"
+        url: "https://www.bi.go.id/example"
+        accessed_at: "2026-05-20T12:00:00Z"
+        published_at: "2024-12-31"
+  body_md: |
+    # 동남아 결제 리서치 (최종)
+    > 인용 검수 통과. 본문 주장과 sources 정합 확인.
+    ## Scope
+    VN/ID/TH/PH 4개국, 2023-2025 결제 규제.
+    ## Methodology
+    각 주장에 출처 부착, 미대응 주장은 제거.
+    ## Findings
+    - VN/ID는 QR 보급 빠름 (BI 2024).
+    - TH PromptPay 보급률 ≥80% (BOT 2025).
+    - PH는 GCash/Maya 양강.
+    ## Gaps
+    - 라오스/캄보디아 제외.
+
+analysis_worker:
+  frontmatter:
+    artifacts:
+      - kind: table
+        ref: "scoring_matrix.csv"
+        label: "국가별 진입 점수"
+  body_md: |
+    # 진입 가능성 분석 (초안)
+    > 점수 행렬 기반 4국 비교.
+    ## Data Summary
+    4국 × 5개 변수 (QR 보급, e-wallet 점유, 규제 명료성, 인구, GDP 성장률).
+    ## Methods
+    min-max 정규화 후 가중합산, 두 시나리오로 sensitivity.
+    ## Insights
+    - ID는 시장 크기·성장률 압도, 규제 절차 길다.
+    - TH 인프라 성숙도 우수, 점유율 확장 여지 제한.
+    - VN은 risk-adjusted score 균형.
+    ## Caveats
+    - 가맹점 수수료 데이터 부재.
+
+analysis_reviewer:
+  frontmatter:
+    artifacts:
+      - kind: table
+        ref: "scoring_matrix.csv"
+        label: "점수 행렬"
+  body_md: |
+    # 진입 가능성 분석 (검수 완료)
+    > caveats 보강, 민감도 추가.
+    ## Data Summary
+    4국 × 5변수, 결측 0건.
+    ## Methods
+    가중치 시나리오 2종 + 민감도 분석.
+    ## Insights
+    - VN risk-adjusted 1위.
+    - ID 매력도 1위, 진입 비용 ↑.
+    - TH 인프라 우위 vs 시장 한계.
+    ## Caveats
+    - 가맹점 수수료 데이터 부재.
+    - 환율 24개월 평균.
+
+planning_worker:
+  frontmatter:
+    options:
+      - name: "VN→ID 2단계"
+        pros: ["risk 분산", "현지 인사이트 누적"]
+        cons: ["초기 매출 더딤"]
+      - name: "ID 단독"
+        pros: ["시장 크기"]
+        cons: ["규제 지연 위험"]
+    risks:
+      - risk: "ID 규제 변경"
+        likelihood: low
+        impact: high
+        mitigation: "현지 채널 유지"
+  body_md: |
+    # 진입 전략 (초안)
+    > VN→ID 2단계 권고.
+    ## Goals
+    - 2026 Q4 VN 베타 런칭.
+    - 2027 H1 ID 진입.
+    - 3년 내 누적 GMV 목표.
+    ## Recommendation
+    VN→ID 2단계 안. VN 베타에서 운영 리스크 흡수 후 ID에 자본 집중. 분기 KPI 게이트로 단계화.
+
+planning_reviewer:
+  frontmatter:
+    options:
+      - name: "VN→ID 2단계"
+        pros: ["risk 분산", "운영 학습"]
+        cons: ["초기 매출 더딤"]
+      - name: "ID 단독"
+        pros: ["시장 크기"]
+        cons: ["규제 지연", "초기 비용"]
+    risks:
+      - risk: "ID 규제 변경"
+        likelihood: low
+        impact: high
+        mitigation: "현지 법무 채널 상시 유지"
+      - risk: "VN 베타 지표 미달"
+        likelihood: medium
+        impact: high
+        mitigation: "분기 KPI 게이트, fallback로 TH 우회 진입 검토"
+  body_md: |
+    # 진입 전략 (최종)
+    > 검수 통과, VN→ID 2단계 안 채택.
+    ## Goals
+    - 2026 Q4 VN 베타 런칭.
+    - 2027 H1 ID 정식 진입.
+    - 3년 내 누적 GMV $X 이상.
+    ## Recommendation
+    VN→ID 2단계. 분기 KPI로 진입 결정 단계화, TH는 fallback 옵션 유지.

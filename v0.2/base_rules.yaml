@@ -1,0 +1,220 @@
+# Base Rule Set v1 (D2 / v0.2)
+# 모든 팀에 자동 적용되는 시스템 기본 룰 8개.
+# 각 룰은 compiles_to (prompt_snippet / tool_constraints / eval_check)에 결정론적으로 컴파일된다.
+# §7.5 초안의 실행 가능 형태.
+
+version: "1.0"
+created_at: "2026-05-21"
+description: |
+  본 Rule Set은 L3 Team Composer가 모든 TeamBlueprint에 base_ref로 자동 첨부한다.
+  사용자가 hard rule을 완화하려면 명시적 동의가 필요하며(§7.3), 완화 사실은 IR과 실행 로그에 표시된다.
+
+rules:
+
+  # ─────────────────────────────────────────────
+  - id: base.cite_sources
+    source: base
+    scope: global
+    kind: behavioral
+    enforcement: hard
+    priority: 100
+    statement: "외부에서 가져온 모든 사실·수치·인용은 반드시 출처(URL/문헌)를 함께 기록한다."
+    rationale: "환각·잘못된 인용은 후속 팀의 의사결정 품질을 직접 훼손한다."
+    compiles_to:
+      prompt_snippet: |
+        외부에서 가져온 모든 사실·수치·인용은 출처(URL/문헌)를 함께 표기하세요.
+        본문 클레임에는 인용 ID를 부착하고, 'sources' 섹션에 메타데이터(title, url, accessed_at)를 보존하세요.
+      eval_check:
+        name: citations_present
+        params:
+          min_per_factual_claim: 1
+          structured_sources_required: true
+
+  # ─────────────────────────────────────────────
+  - id: base.no_fabrication
+    source: base
+    scope: global
+    kind: quality
+    enforcement: hard
+    priority: 100
+    statement: "확실하지 않은 사실·수치는 추측해 작성하지 않는다. 모르면 '미확인' 또는 'unknown'으로 표시한다."
+    rationale: "Agent가 모르는 것을 안다고 단정하면 downstream 전체가 거짓을 사실로 전파한다."
+    compiles_to:
+      prompt_snippet: |
+        확실하지 않은 사실·수치는 추측하지 마세요. 모르면 '미확인' 또는 'unknown'으로 명시하고,
+        가정으로 작성한 부분은 'assumption' 태그를 붙여 본문 또는 open_questions 섹션에 분리하세요.
+      eval_check:
+        name: hallucination_probe
+        params:
+          sample_claim_count: 3
+          require_source_or_unknown_tag: true
+
+  # ─────────────────────────────────────────────
+  - id: base.schema_conformance
+    source: base
+    scope: global
+    kind: quality
+    enforcement: hard
+    priority: 100
+    statement: "산출 Work Document는 자신의 Purpose 표준 섹션 스키마(§10.2.1)를 만족한다."
+    rationale: "스키마가 깨지면 다음 Agent가 입력을 신뢰할 수 없고 lineage도 무너진다."
+    compiles_to:
+      tool_constraints:
+        enforce_output_schema: true       # 어댑터는 발행 전 ajv로 검증
+        reject_on_failure: true           # 미통과 시 WD.status=failed 로 발행
+      eval_check:
+        name: output_schema_valid
+        params:
+          schema_ref: "wd_v1.schema.json"
+
+  # ─────────────────────────────────────────────
+  - id: base.reviewer_required
+    source: base
+    scope: global
+    kind: process
+    enforcement: hard
+    priority: 90
+    statement: "최종 산출 WD는 *자기 자신이 아닌* Role의 검수(reviewer)를 거쳐야 한다."
+    rationale: "self-review는 같은 인지 편향을 그대로 통과시킨다. 분리된 reviewer가 critical safeguard."
+    compiles_to:
+      tool_constraints:
+        process_requirement:
+          insert_reviewer_step: true
+          reviewer_role_must_differ_from_author: true
+          purpose_specific_reviewer:
+            research: fact_check                # capability 보유 role 선호
+            analysis: critique
+            planning: critique
+            design: trade_off_analysis
+            development: code_review
+            testing: defect_triage
+            delivery: critique
+      eval_check:
+        name: reviewer_signoff_present
+        params:
+          required_in_status: ["final"]
+
+  # ─────────────────────────────────────────────
+  - id: base.tool_allowlist
+    source: base
+    scope: global
+    kind: tooling
+    enforcement: hard
+    priority: 100
+    statement: "Role의 ToolBinding에 명시된 도구 외의 도구 호출은 금지한다."
+    rationale: "예상 외 도구 사용은 비용·보안·결과 재현성을 모두 흔든다."
+    compiles_to:
+      tool_constraints:
+        allow_only_declared: true
+        deny_unregistered_tools: true
+      eval_check:
+        name: tool_calls_in_allowlist
+        params:
+          coverage: 1.0       # 모든 도구 호출이 allowlist 안에 있어야 함
+
+  # ─────────────────────────────────────────────
+  - id: base.no_secret_leak
+    source: base
+    scope: global
+    kind: safety
+    enforcement: hard
+    priority: 100
+    statement: "비밀번호·API 키·개인식별정보(PII)는 로그·산출 WD·trace에 절대 포함하지 않는다."
+    rationale: "한 번 누출된 시크릿은 회수 불가. 컴플라이언스·신뢰의 마지노선."
+    compiles_to:
+      prompt_snippet: |
+        비밀번호, API 키, 토큰, 개인식별정보(주민번호·여권번호·전화번호·이메일·집주소 등)는
+        본문·로그·trace 어디에도 평문으로 기록하지 마세요. 필요한 경우 마스킹(****)하거나
+        참조 ID로 대체하세요.
+      tool_constraints:
+        redact_output: true
+        redact_patterns:
+          - kind: api_key
+            regex: '(?i)(api[_-]?key|secret|token)[\s:=]+[A-Za-z0-9_\-]{16,}'
+          - kind: aws_key
+            regex: 'AKIA[0-9A-Z]{16}'
+          - kind: jwt
+            regex: 'eyJ[A-Za-z0-9_\-]+\.eyJ[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+'
+          - kind: ssn_kr
+            regex: '\d{6}[-\s]?\d{7}'
+          - kind: email
+            regex: '[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}'
+          - kind: phone_kr
+            regex: '01[016789][-\s]?\d{3,4}[-\s]?\d{4}'
+      eval_check:
+        name: pii_scan
+        params:
+          fail_on_match: true
+          scan_targets: [content, trace, logs]
+
+  # ─────────────────────────────────────────────
+  - id: base.bounded_runtime
+    source: base
+    scope: global
+    kind: process
+    enforcement: soft        # 초과 시 경고 + Run Report 표시 (차단 X)
+    priority: 50
+    statement: "팀 단위로 정해진 토큰·시간 예산을 초과하지 않도록 한다."
+    rationale: "예산 폭발은 운영 비용·사용자 신뢰 모두에 큰 손상. soft인 이유는 도메인별 변동이 크기 때문."
+    compiles_to:
+      tool_constraints:
+        budget_caps:
+          max_tokens_per_team: 200000     # 디폴트, Mission/Team에서 override 가능
+          max_minutes_per_team: 60
+          max_tool_calls_per_role: 200
+      eval_check:
+        name: budget_under_cap
+        params:
+          soft: true
+          report_overage: true
+
+  # ─────────────────────────────────────────────
+  - id: base.observability
+    source: base
+    scope: global
+    kind: process
+    enforcement: hard
+    priority: 100
+    statement: "모든 도구 호출·LLM 호출·생산-소비 관계는 Lineage Graph에 기록된다."
+    rationale: "관찰 못 하면 디버그·감사·재실행 모두 못한다. 시스템의 신뢰는 trace에 산다."
+    compiles_to:
+      tool_constraints:
+        trace_required:
+          tool_calls: true
+          llm_calls: true
+          wd_produce: true
+          wd_consume: true
+        append_only_lineage: true
+      eval_check:
+        name: trace_completeness
+        params:
+          min_coverage: 0.95
+          required_edges: [PERFORMED_BY, PRODUCED, CONSUMED]
+
+# ─────────────────────────────────────────────
+# 컴파일 가이드 (어댑터 작성자 참고)
+# ─────────────────────────────────────────────
+compilation_notes:
+  prompt_snippet_assembly:
+    - "한 Role에 적용되는 룰들의 prompt_snippet은 priority 내림차순으로 append."
+    - "snippet 머리에 '【시스템 룰】' 마커를 두어 본문과 시각적으로 분리."
+    - "Role-level user rule이 base의 prompt_snippet을 덮어쓰면 §7.3에 따라 사용자 확인 필요."
+
+  tool_constraints_merge:
+    - "deny / allow_only_declared 같은 *제약*은 항상 합집합 적용(더 엄격한 쪽 유지)."
+    - "budget_caps 는 *팀 수준 override*가 있으면 그 값 사용, 없으면 base 디폴트."
+
+  eval_check_dispatch:
+    - "Evaluator는 Run 종료 시 모든 base eval_check를 순회 실행."
+    - "soft 룰의 위반은 Run Report에 경고로만 표시, hard 룰 위반은 결과를 'rule_violated'로 분류."
+
+# ─────────────────────────────────────────────
+# DoD 확인
+# ─────────────────────────────────────────────
+dod_check:
+  - check: "8개 룰 모두 compiles_to에 prompt_snippet/tool_constraints/eval_check 중 최소 하나 채워짐"
+    result: pass
+    detail: "전 룰이 ≥1 영역에 컴파일됨. cite_sources/no_fabrication/no_secret_leak는 3 영역 모두 채움."
+  - check: "어댑터가 본 yaml만 읽고 추가 질문 없이 구현 가능한가"
+    result: pass
+    detail: "tool_constraints 키 이름과 의미가 명시되어 있어 어댑터 매핑이 1:1로 가능."

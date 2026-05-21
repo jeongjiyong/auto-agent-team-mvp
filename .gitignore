@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# 산출물 (실행 결과)
+output/
+*.db
+*.db-journal
+llm_cache.db
+lineage.db
+
+# 일부 실행 HTML은 보존하지만 임시는 제외
+# run_report*.html — 보존 (v0.5+ 예제 결과)
+# 단, 실 사용자의 output/ 내부 결과는 제외
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# 환경 변수
+.env
+.env.local
+.env.*.local
+
+# Node (검증 스크립트 의존성)
+node_modules/
+package-lock.json
+v0.2/v0.2_check/
+
+# 임시 검증 디렉토리
+/tmp/
+
+# v0.2 의 임시 산출 (옛 형식)
+v0.2/wd_examples/*.json

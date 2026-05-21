@@ -1,0 +1,144 @@
+# Mock 응답 fixture — 3팀 Mission 전체 Role 커버.
+
+researcher_01:
+  frontmatter:
+    sources:
+      - title: "BI Payment Report 2024"
+        url: "https://www.bi.go.id/example"
+        accessed_at: "2026-05-20T12:00:00Z"
+  body_md: |
+    # 동남아 결제 리서치 (초안)
+    > 1차 수집.
+    ## Scope
+    VN/ID/TH/PH.
+    ## Methodology
+    1차 자료 중심.
+    ## Findings
+    - VN/ID QR 보급 빠름.
+    ## Gaps
+    - 라오스 제외.
+
+data_curator:
+  frontmatter:
+    sources:
+      - title: "BI Payment Report 2024"
+        url: "https://www.bi.go.id/example"
+        accessed_at: "2026-05-20T12:00:00Z"
+  body_md: |
+    # 동남아 결제 리서치 (정제)
+    > 정제 완료.
+    ## Scope
+    VN/ID/TH/PH.
+    ## Methodology
+    출처 메타 정규화.
+    ## Findings
+    - VN/ID QR 보급 빠름.
+    ## Gaps
+    - 라오스 제외.
+
+citation_checker:
+  frontmatter:
+    sources:
+      - title: "BI Payment Report 2024"
+        url: "https://www.bi.go.id/example"
+        accessed_at: "2026-05-20T12:00:00Z"
+        published_at: "2024-12-31"
+  body_md: |
+    # 동남아 결제 리서치 (최종)
+    > 인용 검수 통과.
+    ## Scope
+    VN/ID/TH/PH.
+    ## Methodology
+    각 주장에 출처 부착.
+    ## Findings
+    - VN/ID QR 보급 빠름 (BI 2024).
+    ## Gaps
+    - 라오스 제외.
+
+market_analyst:
+  frontmatter:
+    artifacts:
+      - kind: table
+        ref: "scoring.csv"
+        label: "점수 행렬"
+  body_md: |
+    # 진입 분석 (초안)
+    > 점수 행렬 기반 분석.
+    ## Data Summary
+    4개국 × 5변수.
+    ## Methods
+    min-max + 가중합.
+    ## Insights
+    - VN 균형 우수.
+    ## Caveats
+    - 수수료 데이터 부재.
+
+insight_reviewer:
+  frontmatter:
+    artifacts:
+      - kind: table
+        ref: "scoring.csv"
+        label: "점수 행렬"
+  body_md: |
+    # 진입 분석 (검수 완료)
+    > 검수 후 caveats 보강.
+    ## Data Summary
+    4개국 × 5변수.
+    ## Methods
+    민감도 분석 추가.
+    ## Insights
+    - VN 균형 우수, risk-adjusted 1위.
+    ## Caveats
+    - 수수료 데이터 부재.
+    - 환율 변동 평균화.
+
+strategist:
+  frontmatter:
+    options:
+      - name: "VN→ID 2단계"
+        pros: ["risk 분산"]
+        cons: ["초기 매출 더딤"]
+      - name: "ID 단독"
+        pros: ["시장 크기"]
+        cons: ["규제 지연"]
+    risks:
+      - risk: "ID 규제 변경"
+        likelihood: low
+        impact: high
+        mitigation: "현지 채널 유지"
+  body_md: |
+    # 진입 전략 (초안)
+    > VN→ID 2단계 권고.
+    ## Goals
+    - 2026 Q4 VN 베타.
+    - 2027 H1 ID 진입.
+    ## Recommendation
+    VN→ID 2단계로 risk를 분산하고 운영 인사이트를 누적한 뒤 ID에 자본 집중.
+
+reviewer:
+  frontmatter:
+    options:
+      - name: "VN→ID 2단계"
+        pros: ["risk 분산", "운영 학습"]
+        cons: ["초기 매출 더딤"]
+      - name: "ID 단독"
+        pros: ["시장 크기"]
+        cons: ["규제 지연", "초기 비용"]
+    risks:
+      - risk: "ID 규제 변경"
+        likelihood: low
+        impact: high
+        mitigation: "현지 채널 유지"
+      - risk: "VN 베타 지표 미달"
+        likelihood: medium
+        impact: high
+        mitigation: "분기 KPI 게이트"
+  body_md: |
+    # 진입 전략 (최종)
+    > 검수 통과. VN→ID 2단계 권고를 최종 채택.
+    ## Goals
+    - 2026 Q4 VN 베타 런칭.
+    - 2027 H1 ID 정식 진입.
+    - 3년 내 누적 GMV 목표.
+    ## Recommendation
+    VN→ID 2단계 안을 권고한다. 분기 KPI 게이트로 진입 결정을 단계화한다.

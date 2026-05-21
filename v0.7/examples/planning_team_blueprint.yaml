@@ -1,0 +1,59 @@
+version: "0.1.5"
+project_ref: m_sea_payment_2026q3
+
+purpose:
+  id: planning
+  boundary_statement: "이 팀은 분석을 입력으로 받아 진입 전략 권고를 작성한다."
+
+topology:
+  kind: flat
+  leader: strategist
+  edges:
+    - { from: strategist, to: reviewer }
+
+roles:
+  - id: strategist
+    name: 전략 기획자
+    responsibility: "분석 결과를 바탕으로 진입 전략 후보와 권고안을 작성한다."
+    capabilities: [strategy_drafting, prioritization, risk_analysis]
+    system_prompt_template: |
+      [당신의 책임]
+      {role_responsibility}
+      [팀 경계]
+      {purpose_boundary}
+      [시스템 룰]
+      {rules_block}
+      [도구] {tools_summary}
+      [입력] {handoff_context}
+      [출력] {output_schema_summary}
+
+  - id: reviewer
+    name: 전략 검수자
+    responsibility: "권고안의 위험·트레이드오프를 비판적으로 검토한다."
+    capabilities: [critique, risk_analysis]
+    system_prompt_template: |
+      [당신의 책임]
+      {role_responsibility}
+      [팀 경계]
+      {purpose_boundary}
+      [시스템 룰]
+      {rules_block}
+      [도구] {tools_summary}
+      [입력] {handoff_context}
+      [출력] {output_schema_summary}
+
+execution_plan:
+  tasks:
+    - id: task_c1
+      description: "전략 후보·권고안 작성"
+      role_id: strategist
+      output_doc_id: entry_strategy_sea_payment_draft
+      depends_on: []
+    - id: task_c2
+      description: "권고안 비판적 검수"
+      role_id: reviewer
+      output_doc_id: entry_strategy_sea_payment
+      depends_on: [task_c1]
+  waves:
+    - [task_c1]
+    - [task_c2]

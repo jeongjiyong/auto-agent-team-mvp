@@ -1,0 +1,357 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-team.local/schemas/wd_v1.schema.json",
+  "title": "WorkDocument v1",
+  "description": "D3 / v0.2. 모든 Task 산출의 표준 핸드오프 단위. §10.2 본 설계 참조.",
+  "type": "object",
+
+  "required": [
+    "doc_id",
+    "version",
+    "status",
+    "created_at",
+    "updated_at",
+    "producer",
+    "content",
+    "hash"
+  ],
+  "additionalProperties": false,
+
+  "properties": {
+    "doc_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "안정 식별자. task_id 기반 결정론적 생성."
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "enum": ["draft", "final", "superseded", "failed"]
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" },
+
+    "producer": {
+      "type": "object",
+      "required": ["team_id", "role_id", "task_id"],
+      "additionalProperties": false,
+      "properties": {
+        "mission_id": { "type": "string" },
+        "team_id":    { "type": "string", "minLength": 1 },
+        "role_id":    { "type": "string", "minLength": 1 },
+        "task_id":    { "type": "string", "minLength": 1 }
+      }
+    },
+
+    "consumers": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": [],
+      "description": "이 WD를 입력으로 사용한 task_id 목록 (역참조 캐시)."
+    },
+
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["doc_id", "version"],
+        "additionalProperties": false,
+        "properties": {
+          "doc_id": { "type": "string" },
+          "version": { "type": "integer", "minimum": 1 }
+        }
+      },
+      "default": []
+    },
+
+    "content": {
+      "type": "object",
+      "required": ["title", "summary", "purpose", "sections"],
+      "additionalProperties": false,
+      "properties": {
+        "title":   { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "purpose": {
+          "enum": ["research", "analysis", "planning", "design", "development", "testing", "delivery", "custom"]
+        },
+        "sections": {
+          "description": "Purpose에 대응하는 표준 섹션 (§10.2.1). allOf+if/then로 강제."
+        },
+        "findings":       { "type": "array", "items": { "type": "string" } },
+        "open_questions": { "type": "array", "items": { "type": "string" } },
+        "artifacts": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ArtifactRef" }
+        },
+        "extras": { "$ref": "#/$defs/Extras" }
+      }
+    },
+
+    "schema_ref":   { "type": "string" },
+    "rules_applied": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "정규화된 content의 SHA-256."
+    },
+    "notes": { "type": "string" }
+  },
+
+  "allOf": [
+    {
+      "if": { "properties": { "content": { "properties": { "purpose": { "const": "research" } }, "required": ["purpose"] } } },
+      "then": { "properties": { "content": { "properties": { "sections": { "$ref": "#/$defs/ResearchSections" } } } } }
+    },
+    {
+      "if": { "properties": { "content": { "properties": { "purpose": { "const": "analysis" } }, "required": ["purpose"] } } },
+      "then": { "properties": { "content": { "properties": { "sections": { "$ref": "#/$defs/AnalysisSections" } } } } }
+    },
+    {
+      "if": { "properties": { "content": { "properties": { "purpose": { "const": "planning" } }, "required": ["purpose"] } } },
+      "then": { "properties": { "content": { "properties": { "sections": { "$ref": "#/$defs/PlanningSections" } } } } }
+    },
+    {
+      "if": { "properties": { "content": { "properties": { "purpose": { "const": "design" } }, "required": ["purpose"] } } },
+      "then": { "properties": { "content": { "properties": { "sections": { "$ref": "#/$defs/DesignSections" } } } } }
+    },
+    {
+      "if": { "properties": { "content": { "properties": { "purpose": { "const": "development" } }, "required": ["purpose"] } } },
+      "then": { "properties": { "content": { "properties": { "sections": { "$ref": "#/$defs/DevelopmentSections" } } } } }
+    },
+    {
+      "if": { "properties": { "content": { "properties": { "purpose": { "const": "testing" } }, "required": ["purpose"] } } },
+      "then": { "properties": { "content": { "properties": { "sections": { "$ref": "#/$defs/TestingSections" } } } } }
+    },
+    {
+      "if": { "properties": { "content": { "properties": { "purpose": { "const": "delivery" } }, "required": ["purpose"] } } },
+      "then": { "properties": { "content": { "properties": { "sections": { "$ref": "#/$defs/DeliverySections" } } } } }
+    }
+  ],
+
+  "$defs": {
+
+    "Source": {
+      "type": "object",
+      "required": ["title", "url"],
+      "additionalProperties": false,
+      "properties": {
+        "title":       { "type": "string", "minLength": 1 },
+        "url":         { "type": "string", "format": "uri" },
+        "accessed_at": { "type": "string", "format": "date-time" },
+        "author":      { "type": "string" },
+        "published_at":{ "type": "string", "format": "date" }
+      }
+    },
+
+    "ArtifactRef": {
+      "type": "object",
+      "required": ["kind", "ref"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["file", "image", "table", "diagram", "code", "external_link"] },
+        "ref":  { "type": "string", "minLength": 1 },
+        "label":{ "type": "string" }
+      }
+    },
+
+    "Extras": {
+      "type": "object",
+      "required": ["enabled", "rationale", "items"],
+      "additionalProperties": false,
+      "properties": {
+        "enabled":   { "const": true },
+        "rationale": { "type": "string", "minLength": 10 },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "kind"],
+            "additionalProperties": false,
+            "properties": {
+              "id":         { "type": "string", "minLength": 1 },
+              "kind":       { "enum": ["meeting_notes", "design_board", "raw_dataset", "decision_log", "ad_hoc"] },
+              "schema_ref": { "type": "string" },
+              "body":       { "type": "object" }
+            }
+          }
+        },
+        "approved_by": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "role_id":      { "type": "string" },
+            "user_confirm": { "type": "boolean" }
+          },
+          "anyOf": [
+            { "required": ["role_id"] },
+            { "required": ["user_confirm"] }
+          ]
+        }
+      },
+      "required": ["enabled", "rationale", "items", "approved_by"]
+    },
+
+    "ResearchSections": {
+      "type": "object",
+      "required": ["scope", "methodology", "sources", "findings", "gaps"],
+      "additionalProperties": false,
+      "properties": {
+        "scope":       { "type": "string", "minLength": 1 },
+        "methodology": { "type": "string", "minLength": 1 },
+        "sources":     { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Source" } },
+        "findings":    { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "gaps":        { "type": "array", "items": { "type": "string" } }
+      }
+    },
+
+    "AnalysisSections": {
+      "type": "object",
+      "required": ["data_summary", "methods", "insights", "caveats"],
+      "additionalProperties": false,
+      "properties": {
+        "data_summary": { "type": "string", "minLength": 1 },
+        "methods":      { "type": "string", "minLength": 1 },
+        "insights":     { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "caveats":      { "type": "array", "items": { "type": "string" } }
+      }
+    },
+
+    "PlanningSections": {
+      "type": "object",
+      "required": ["goals", "options", "recommendation", "risks"],
+      "additionalProperties": false,
+      "properties": {
+        "goals":          { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["name", "pros", "cons"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "pros": { "type": "array", "items": { "type": "string" } },
+              "cons": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "recommendation": { "type": "string", "minLength": 1 },
+        "risks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["risk", "likelihood", "impact"],
+            "additionalProperties": false,
+            "properties": {
+              "risk":       { "type": "string" },
+              "likelihood": { "enum": ["low", "medium", "high"] },
+              "impact":     { "enum": ["low", "medium", "high"] },
+              "mitigation": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+
+    "DesignSections": {
+      "type": "object",
+      "required": ["requirements", "options", "chosen_design", "trade_offs"],
+      "additionalProperties": false,
+      "properties": {
+        "requirements": {
+          "type": "object",
+          "required": ["functional", "non_functional"],
+          "additionalProperties": false,
+          "properties": {
+            "functional":     { "type": "array", "items": { "type": "string" } },
+            "non_functional": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "options":       { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "chosen_design": { "type": "string", "minLength": 1 },
+        "trade_offs":    { "type": "array", "minItems": 1, "items": { "type": "string" } }
+      }
+    },
+
+    "DevelopmentSections": {
+      "type": "object",
+      "required": ["scope", "implementation_notes", "tests", "known_issues"],
+      "additionalProperties": false,
+      "properties": {
+        "scope":                { "type": "string", "minLength": 1 },
+        "implementation_notes": { "type": "string", "minLength": 1 },
+        "tests": {
+          "type": "object",
+          "required": ["added", "passing"],
+          "additionalProperties": false,
+          "properties": {
+            "added":   { "type": "array", "items": { "type": "string" } },
+            "passing": { "type": "boolean" }
+          }
+        },
+        "known_issues": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+
+    "TestingSections": {
+      "type": "object",
+      "required": ["test_plan", "results", "defects", "sign_off"],
+      "additionalProperties": false,
+      "properties": {
+        "test_plan": { "type": "string", "minLength": 1 },
+        "results": {
+          "type": "object",
+          "required": ["total", "passed", "failed"],
+          "additionalProperties": false,
+          "properties": {
+            "total":   { "type": "integer", "minimum": 0 },
+            "passed":  { "type": "integer", "minimum": 0 },
+            "failed":  { "type": "integer", "minimum": 0 },
+            "skipped": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "defects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "severity", "summary"],
+            "additionalProperties": false,
+            "properties": {
+              "id":       { "type": "string" },
+              "severity": { "enum": ["blocker", "high", "medium", "low"] },
+              "summary":  { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "sign_off": {
+          "type": "object",
+          "required": ["status", "by"],
+          "additionalProperties": false,
+          "properties": {
+            "status": { "enum": ["pass", "conditional_pass", "fail"] },
+            "by":     { "type": "string", "minLength": 1 },
+            "notes":  { "type": "string" }
+          }
+        }
+      }
+    },
+
+    "DeliverySections": {
+      "type": "object",
+      "required": ["overview", "usage", "release_notes"],
+      "additionalProperties": false,
+      "properties": {
+        "overview":      { "type": "string", "minLength": 1 },
+        "usage":         { "type": "string", "minLength": 1 },
+        "release_notes": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

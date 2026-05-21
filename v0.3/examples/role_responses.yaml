@@ -1,0 +1,105 @@
+# Mock LLM 응답 fixture — 각 Role이 반환할 frontmatter + body_md.
+# v0.3 PoC가 결정적으로 실행되도록 LLM 호출을 이걸로 대체.
+
+researcher_01:
+  frontmatter:
+    sources:
+      - title: "Bank Indonesia Payment System Report 2024"
+        url: "https://www.bi.go.id/example"
+        accessed_at: "2026-05-20T12:00:00Z"
+      - title: "BOT Payment Statistics 2025"
+        url: "https://www.bot.or.th/example"
+        accessed_at: "2026-05-20T13:00:00Z"
+  body_md: |
+    # 동남아 결제 시장 1차 리서치 (초안)
+
+    > 베트남·인도네시아·태국·필리핀 결제 시장의 규제·점유율을 1차 자료 위주로 수집.
+
+    ## Scope
+
+    VN/ID/TH/PH 4개국을 대상으로 2023~2025 결제 규제와 톱5 사업자, 사용자 행태를 조사한다.
+
+    ## Methodology
+
+    각국 중앙은행·핀테크 협회 공식 문서를 1차 자료로 삼고, 점유율 수치는 공개 보고서 교차 검증을 통해 보강한다.
+
+    ## Findings
+
+    - VN/ID는 QR 기반 instant payment 보급이 빠르고 정부 인프라가 표준을 주도한다.
+    - TH PromptPay 사용자 비중이 성인 인구의 80% 이상.
+    - PH는 GCash/Maya 양강이 시장의 상당 비중 점유.
+
+    ## Gaps
+
+    - 라오스/캄보디아는 본 리서치 범위에서 제외.
+    - 가맹점 수수료 구조는 공개 데이터 부족으로 미확인.
+
+data_curator:
+  frontmatter:
+    sources:
+      - title: "Bank Indonesia Payment System Report 2024"
+        url: "https://www.bi.go.id/example"
+        accessed_at: "2026-05-20T12:00:00Z"
+        published_at: "2024-12-31"
+      - title: "BOT Payment Statistics 2025"
+        url: "https://www.bot.or.th/example"
+        accessed_at: "2026-05-20T13:00:00Z"
+        published_at: "2025-03-31"
+  body_md: |
+    # 동남아 결제 시장 1차 리서치 (정제본)
+
+    > 큐레이터가 출처 메타데이터를 정규화하고 중복을 제거한 정제본.
+
+    ## Scope
+
+    VN/ID/TH/PH 4개국, 2023~2025 결제 규제와 톱5 사업자 동향.
+
+    ## Methodology
+
+    수집된 자료의 published_at·access date를 표준화. 동일 자료 출처는 중복 제거(BankID 기준).
+
+    ## Findings
+
+    - VN/ID의 QR 기반 instant payment 채택 — 정부 인프라가 표준을 주도.
+    - TH PromptPay 보급률 ≥80%.
+    - PH 양강 GCash/Maya의 합산 점유율 상당 수준.
+
+    ## Gaps
+
+    - 라오스/캄보디아 데이터 제외 명시.
+    - 가맹점 수수료는 공개 데이터 부족으로 미확인 상태 유지.
+
+citation_checker:
+  frontmatter:
+    sources:
+      - title: "Bank Indonesia Payment System Report 2024"
+        url: "https://www.bi.go.id/example"
+        accessed_at: "2026-05-20T12:00:00Z"
+        published_at: "2024-12-31"
+      - title: "BOT Payment Statistics 2025"
+        url: "https://www.bot.or.th/example"
+        accessed_at: "2026-05-20T13:00:00Z"
+        published_at: "2025-03-31"
+  body_md: |
+    # 동남아 결제 시장 1차 리서치 (최종)
+
+    > 인용 검수 통과. 본문 주장과 sources의 1:1 정합 확인. 최종본으로 승인.
+
+    ## Scope
+
+    VN/ID/TH/PH 4개국, 2023~2025 결제 규제와 톱5 사업자 동향.
+
+    ## Methodology
+
+    인용 검수자는 각 주장에 대응되는 1차 자료를 sources에서 확인했고, 미대응 주장은 본문에서 제거했다.
+
+    ## Findings
+
+    - VN/ID의 QR 기반 instant payment 채택 — 정부 인프라가 표준을 주도 (BI 2024, BOT 2025).
+    - TH PromptPay 보급률 ≥80% (BOT 2025).
+    - PH 양강 GCash/Maya의 합산 점유율 상당 수준 — 정량 수치는 미확인.
+
+    ## Gaps
+
+    - 라오스/캄보디아 데이터 제외.
+    - 가맹점 수수료 — 미확인 (assumption 표시).

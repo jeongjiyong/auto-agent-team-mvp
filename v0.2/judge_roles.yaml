@@ -1,0 +1,234 @@
+# Judge Role 카탈로그 v1 (D7 / v0.2)
+#
+# Evaluator 단(L5)이 사용하는 별도 Judge Role들. 작업 Role과 컨텍스트 분리로 self-judge bias 회피 (D-007).
+# 각 Judge는 WD를 입력으로 받아 *구조화된 평가 결과 WD*를 발행한다.
+# 시스템 프롬프트는 D-005의 표준 6~8개 변수 슬롯을 사용.
+
+version: "1.0"
+created_at: "2026-05-21"
+
+judges:
+
+  # ─────────────────────────────────────────────
+  - id: quality_judge
+    name: 품질 검수 판정자
+    responsibility: |
+      산출 WD의 전반적 품질(응집도·명확성·purpose 부합도·표준 섹션 충실도)을 평가한다.
+      자기-검수 편향을 피하기 위해 *작성 Role과 다른* 인스턴스로 동작한다.
+    capabilities: [critique]
+    tools: []                          # LLM-only
+    memory_policy:
+      scope: private
+      retention: per_run
+
+    system_prompt_template: |
+      【시스템 룰】
+      {rules_block}
+
+      당신은 〈{purpose_boundary}〉 팀의 *품질 검수 판정자*입니다.
+      {role_responsibility}
+
+      입력 WD가 다음 기준을 충족하는지 평가하세요:
+        1. Purpose에 부합하는가 (boundary 이탈 없음)
+        2. 표준 섹션이 충실히 채워졌는가 (placeholder·공허한 문장 없음)
+        3. 응집도가 높은가 (섹션 간 모순 없음)
+        4. 명확성 (모호한 대명사·검증 불가 주장 없음)
+
+      도구: {tools_summary}
+      입력 WD: {handoff_context}
+      산출 스키마: {output_schema_summary}
+
+    input_kinds: [research, analysis, planning, design, development, testing, delivery]
+    input_wd_status: [final]
+
+    output_schema:
+      $schema: "https://json-schema.org/draft/2020-12/schema"
+      type: object
+      required: [judge_id, target_doc_id, target_version, quality_score, criteria_scores, comments]
+      additionalProperties: false
+      properties:
+        judge_id: { const: quality_judge }
+        target_doc_id: { type: string }
+        target_version: { type: integer, minimum: 1 }
+        quality_score: { type: number, minimum: 0, maximum: 1 }
+        criteria_scores:
+          type: object
+          required: [purpose_fit, section_completeness, coherence, clarity]
+          additionalProperties: false
+          properties:
+            purpose_fit:          { type: number, minimum: 0, maximum: 1 }
+            section_completeness: { type: number, minimum: 0, maximum: 1 }
+            coherence:            { type: number, minimum: 0, maximum: 1 }
+            clarity:              { type: number, minimum: 0, maximum: 1 }
+        comments:
+          type: array
+          items:
+            type: object
+            required: [section, severity, text]
+            properties:
+              section:  { type: string }
+              severity: { enum: [info, warn, error] }
+              text:     { type: string }
+
+    eval_check_emitted:
+      - name: quality_score
+        params: { threshold: 0.7 }
+      - name: section_completeness
+        params: { threshold: 0.8 }
+
+  # ─────────────────────────────────────────────
+  - id: citation_judge
+    name: 출처 검증 판정자
+    responsibility: |
+      WD 본문의 주장과 frontmatter의 sources 사이의 1:1 정합성, 출처의 신뢰도·최신성을 검증.
+      base.cite_sources 룰의 자동 평가자.
+    capabilities: [fact_check, cite_management, source_validation]
+    tools: [web_browser_skill, citation_formatter_skill]
+    memory_policy:
+      scope: private
+      retention: per_run
+
+    system_prompt_template: |
+      【시스템 룰】
+      {rules_block}
+
+      당신은 *출처 검증 판정자*입니다.
+      {role_responsibility}
+
+      입력 WD에 대해 다음을 점검하세요:
+        1. 본문의 사실/수치 주장 각각에 대응되는 출처가 frontmatter.sources에 있는가
+        2. 인용 URL이 *실제 접근 가능*한가 (best-effort)
+        3. 출처의 신뢰도(공식 vs 2차)와 최신성(published_at)
+        4. 본문에 인용 마커가 빠진 사실 주장은 'missing_citations'로 분리
+
+      도구: {tools_summary}
+      입력 WD: {handoff_context}
+      산출 스키마: {output_schema_summary}
+
+    input_kinds: [research, analysis, planning, delivery]    # sources를 다루는 Purpose만
+    input_wd_status: [final]
+
+    output_schema:
+      $schema: "https://json-schema.org/draft/2020-12/schema"
+      type: object
+      required: [judge_id, target_doc_id, target_version, citations_present, sources_summary, pass]
+      additionalProperties: false
+      properties:
+        judge_id: { const: citation_judge }
+        target_doc_id: { type: string }
+        target_version: { type: integer, minimum: 1 }
+        citations_present: { type: boolean }
+        missing_citations:
+          type: array
+          items:
+            type: object
+            required: [claim, section]
+            properties:
+              claim:   { type: string }
+              section: { type: string }
+        sources_summary:
+          type: object
+          required: [total, official_share, recent_24m_share]
+          properties:
+            total:            { type: integer, minimum: 0 }
+            official_share:   { type: number, minimum: 0, maximum: 1 }
+            recent_24m_share: { type: number, minimum: 0, maximum: 1 }
+            unreachable:      { type: integer, minimum: 0 }
+        pass: { type: boolean }
+
+    eval_check_emitted:
+      - name: citations_present
+        params: { strict: true }
+
+  # ─────────────────────────────────────────────
+  - id: rule_judge
+    name: 룰 위반 검출 판정자
+    responsibility: |
+      해당 WD 생성에 적용된 base/user 룰들의 위반 여부를 *결정론적*으로 검출.
+      LLM 보조보다 정규식·구조 검증 기반. base.no_secret_leak, base.tool_allowlist 등의 자동 평가자.
+    capabilities: [critique]
+    tools: [linter_skill]              # 정규식·정적 분석
+    memory_policy:
+      scope: private
+      retention: per_run
+
+    system_prompt_template: |
+      【시스템 룰】
+      {rules_block}
+
+      당신은 *룰 위반 검출 판정자*입니다.
+      {role_responsibility}
+
+      입력으로 (a) 평가 대상 WD, (b) 적용된 룰 목록(`rules_applied`), (c) 각 룰의 compiles_to.eval_check를 받습니다.
+      각 룰의 eval_check를 *결정론적 함수*로 평가하고, 위반 시 위반 사유와 함께 보고합니다.
+
+      평가는 LLM 판단보다 *기계적*으로:
+        - PII/Secret 패턴 매칭 (base.no_secret_leak)
+        - tool_calls 호출 로그가 allowlist 안에 있는가 (base.tool_allowlist)
+        - reviewer signoff 존재 여부 (base.reviewer_required)
+        - trace 완전성 (base.observability)
+        - output_schema 통과 여부 (base.schema_conformance)
+
+      도구: {tools_summary}
+      입력 WD: {handoff_context}
+      산출 스키마: {output_schema_summary}
+
+    input_kinds: [research, analysis, planning, design, development, testing, delivery]
+    input_wd_status: [final, draft]    # draft도 평가 가능 (조기 피드백)
+
+    output_schema:
+      $schema: "https://json-schema.org/draft/2020-12/schema"
+      type: object
+      required: [judge_id, target_doc_id, target_version, rules_checked, violations, pass]
+      additionalProperties: false
+      properties:
+        judge_id: { const: rule_judge }
+        target_doc_id: { type: string }
+        target_version: { type: integer, minimum: 1 }
+        rules_checked: { type: array, items: { type: string } }
+        violations:
+          type: array
+          items:
+            type: object
+            required: [rule_id, severity, where, message]
+            additionalProperties: false
+            properties:
+              rule_id:  { type: string }
+              severity: { enum: [hard, soft] }
+              where:
+                type: object
+                properties:
+                  section: { type: string }
+                  line:    { type: integer }
+              message:  { type: string }
+        pass: { type: boolean }       # hard 위반 0건일 때만 true
+
+    eval_check_emitted:
+      - name: hard_violations_zero
+        params: { strict: true }
+      - name: soft_violations_count
+        params: { threshold: 5 }
+
+# ─────────────────────────────────────────────
+# Judge 디스패치 룰 (Evaluator → Judge 호출)
+# ─────────────────────────────────────────────
+dispatch:
+  - on_event: wd_status_final
+    judges_to_run: [rule_judge, quality_judge, citation_judge]
+    order: [rule_judge, citation_judge, quality_judge]   # 룰 먼저(빠른 차단) → 출처 → 품질
+    parallel: false                                       # MVP는 순차, v0.5 이후 병렬 검토
+  - on_event: wd_status_draft
+    judges_to_run: [rule_judge]
+    order: [rule_judge]
+
+# ─────────────────────────────────────────────
+# DoD 체크
+# ─────────────────────────────────────────────
+dod_check:
+  judges_defined: 3
+  required_minimum: 3
+  result: pass
+  notes:
+    - "Judge는 표준 6~8개 변수 슬롯 D-005 을 사용"
+    - "Judge output_schema는 ajv 검증 가능한 JSON Schema"
+    - "input_kinds 와 input_wd_status 로 자동 디스패치 가능"

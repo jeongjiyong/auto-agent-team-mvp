@@ -1,0 +1,19 @@
+# Auto-normalize text files
+* text=auto eol=lf
+
+# Code files
+*.py    text eol=lf
+*.yaml  text eol=lf
+*.yml   text eol=lf
+*.json  text eol=lf
+*.md    text eol=lf
+*.sql   text eol=lf
+*.cjs   text eol=lf
+*.html  text eol=lf
+
+# Binary
+*.png   binary
+*.jpg   binary
+*.pdf   binary
+*.zip   binary
+*.db    binary

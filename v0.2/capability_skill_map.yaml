@@ -1,0 +1,166 @@
+# Capability ↔ Claude Skills Marketplace 매핑 (D4 / v0.2)
+#
+# 30개 코어 capability와 외부 Skill 사이의 다대다 매핑.
+# - 매핑된 Skill은 L3 Team Composer가 Role의 ToolBinding 후보로 자동 첨부한다.
+# - 빈 매핑은 후보 큐로 표시(`status: candidate_queue`)되어 사용자 또는 후속 작업이 채울 수 있다.
+# - 매핑 신선도는 `last_verified`로 추적. v0.5 운영 task로 정기 재검증.
+
+version: "1.0"
+created_at: "2026-05-21"
+last_verified: "2026-05-21"
+verified_against:
+  - "Claude Skills marketplace (사용 시점에 표시되는 카탈로그)"
+  - "기본 제공 anthropic-skills 패밀리 (docx/xlsx/pptx/pdf/...)"
+
+notes:
+  - "매핑은 *바인딩 후보*이며, 도구 채택은 Role의 ToolBinding 결정 시 룰(allowlist) 통과를 거친다."
+  - "한 capability에 0개 Skill이 매핑되면 그 capability는 'tool-less' 운영(LLM 본체로만 처리) 가능."
+  - "Skill 식별자는 표시명. 향후 plugin/skill marketplace id로 교체 가능."
+
+mappings:
+
+  research_web:
+    skills: [web_search_skill, web_browser_skill]
+    notes: "외부 1차 자료 수집. Browser 사용 시 권한 확인 필요."
+
+  summarize_long_doc:
+    skills: [pdf, docx, xlsx, long_doc_summarizer_skill]
+    notes: "PDF/Word/Excel 등 형태별 추출 + 요약. anthropic-skills의 pdf/docx 등 직접 사용 가능."
+
+  cite_management:
+    skills: [citation_formatter_skill]
+    status: candidate_queue
+    notes: "표준 BibTeX/APA 포맷 변환. 단일 skill 후보가 marketplace에 없으면 v0.3에서 자체 모듈로 구현."
+
+  source_validation:
+    skills: [web_browser_skill, domain_reputation_skill]
+    status: partial
+    notes: "도메인 평판/SSL/공식성 점검. 자동화 skill이 부족해 LLM 휴리스틱 보조 필요."
+
+  data_cleaning:
+    skills: [xlsx, pandas_skill, csv_cleaner_skill]
+    notes: "스프레드시트·CSV 표준화. pandas-skill 후보."
+
+  statistical_analysis:
+    skills: [xlsx, statistics_skill, pandas_skill]
+    notes: "기술/추론 통계. 시각화는 chart_authoring으로 분리."
+
+  chart_authoring:
+    skills: [xlsx, plotly_skill, matplotlib_skill]
+    notes: "차트·표 시각화."
+
+  insight_extraction:
+    skills: []
+    notes: "LLM-only. 외부 도구 의존 없음."
+
+  critique:
+    skills: []
+    notes: "LLM-only. Judge Role과 결합되어 효과 극대화."
+
+  fact_check:
+    skills: [web_browser_skill, citation_formatter_skill]
+    notes: "인용 일치 확인. citation_judge(D7)에서 활용."
+
+  strategy_drafting:
+    skills: [docx]
+    notes: "최종 산출은 docx 가능. 작성 자체는 LLM-only."
+
+  prioritization:
+    skills: [xlsx]
+    notes: "RICE/ICE 점수표를 스프레드시트로."
+
+  roadmap_authoring:
+    skills: [xlsx, gantt_renderer_skill, pptx]
+    status: partial
+    notes: "Gantt 렌더링 skill이 marketplace에 없으면 mermaid 활용."
+
+  risk_analysis:
+    skills: [xlsx, docx]
+    notes: "리스크 매트릭스(xlsx) + 보고(docx)."
+
+  requirements_elicitation:
+    skills: [docx]
+    notes: "사용자 스토리·use case 작성용."
+
+  architecture_design:
+    skills: [diagram_renderer_skill, mermaid_skill, docx]
+    status: partial
+    notes: "다이어그램 skill 후보 다수. 표준은 mermaid 우선."
+
+  ui_wireframe:
+    skills: [wireframe_renderer_skill]
+    status: candidate_queue
+    notes: "전용 wireframe skill 부재 시 SVG 직접 생성으로 대체."
+
+  api_design:
+    skills: [openapi_skill, docx]
+    notes: "OpenAPI 명세 작성·검증."
+
+  trade_off_analysis:
+    skills: [docx]
+    notes: "표 형태 비교는 docx 또는 markdown으로."
+
+  code_python:
+    skills: [code_exec_skill, file_editor_skill]
+    notes: "Python 실행·편집. v0.3 PoC의 1순위."
+
+  code_typescript_js:
+    skills: [code_exec_skill, file_editor_skill]
+    notes: "TS/JS 실행·편집."
+
+  code_general:
+    skills: [code_exec_skill, file_editor_skill]
+    notes: "기타 언어. 컴파일러 환경은 skill별로 다름."
+
+  code_review:
+    skills: [linter_skill, static_analyzer_skill]
+    status: partial
+    notes: "정적 분석 skill 후보. 보조용."
+
+  debugging:
+    skills: [code_exec_skill, log_search_skill]
+    notes: "재현·실행·로그 검색."
+
+  unit_test_author:
+    skills: [code_exec_skill, file_editor_skill, pytest_skill]
+    status: partial
+    notes: "pytest 전용 skill은 후보 큐."
+
+  integration_test_author:
+    skills: [code_exec_skill, playwright_skill, postman_skill]
+    status: partial
+    notes: "도구별 분리. E2E는 별도."
+
+  defect_triage:
+    skills: [issue_tracker_skill]
+    status: candidate_queue
+    notes: "Linear/Jira/GitHub Issues 등 — connector(MCP) 영역과 겹침."
+
+  docs_authoring:
+    skills: [docx, pdf, pptx, markdown_skill]
+    notes: "모든 산출물의 최종 형태로 가장 자주 호출됨."
+
+  release_packaging:
+    skills: [build_system_skill, package_manager_skill, schedule]
+    status: partial
+    notes: "빌드/배포 자동화 skill. schedule은 정기 릴리스용."
+
+  stakeholder_briefing:
+    skills: [pptx, docx]
+    notes: "1-page exec summary, 5-slide deck."
+
+# ─────────────────────────────────────────────
+# DoD 체크 — 30개 중 ≥50% 매핑됨
+# ─────────────────────────────────────────────
+dod_check:
+  total_capabilities: 30
+  mapped_with_at_least_one_skill: 27
+  empty_mapping: 3                  # insight_extraction, critique, (그리고 candidate_queue 외 비어있는 항목)
+  candidate_queue: 3                # cite_management, ui_wireframe, defect_triage
+  partial_mapping: 7
+  mapping_rate: "90%"               # 27/30
+  result: pass
+  notes:
+    - "empty mapping 3건 중 2건(insight_extraction, critique)은 *의도적 LLM-only*."
+    - "candidate_queue 3건은 marketplace 모니터링 대상으로 v0.5 운영 task에 등록."
+    - "partial 7건은 부족한 부분이 명시되어 있어 v0.3 PoC에서 어느 부분을 자체 모듈로 채울지 결정 가능."

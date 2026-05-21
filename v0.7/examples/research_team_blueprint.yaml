@@ -1,0 +1,97 @@
+# 부록 A — Team A (purpose=research) 예제 Blueprint
+version: "0.1.5"
+project_ref: m_sea_payment_2026q3
+
+purpose:
+  id: research
+  boundary_statement: "이 팀은 외부 자료 수집·요약·인용에만 집중하며, 분석/기획은 하지 않는다."
+  out_of_scope: ["시장 진입 의사결정", "정량 분석 결론 도출"]
+
+topology:
+  kind: flat              # PoC 단순화: pipeline
+  leader: researcher_01
+  edges:
+    - { from: researcher_01, to: data_curator }
+    - { from: data_curator, to: citation_checker }
+
+roles:
+  - id: researcher_01
+    name: 도메인 리서처
+    responsibility: "1차 자료를 수집·요약하여 research_pack의 토대를 작성한다."
+    capabilities: [research_web, summarize_long_doc, cite_management]
+    system_prompt_template: |
+      [당신의 책임]
+      {role_responsibility}
+
+      [팀 경계]
+      {purpose_boundary}
+
+      [시스템 룰]
+      {rules_block}
+
+      [사용 가능 도구]
+      {tools_summary}
+
+      [입력 문서]
+      {handoff_context}
+
+      [출력 형식]
+      {output_schema_summary}
+
+  - id: data_curator
+    name: 데이터 큐레이터
+    responsibility: "수집된 1차 자료의 결측·중복을 정리하고 표준 메타데이터를 부여한다."
+    capabilities: [data_cleaning, source_validation]
+    system_prompt_template: |
+      [당신의 책임]
+      {role_responsibility}
+
+      [팀 경계]
+      {purpose_boundary}
+
+      [시스템 룰]
+      {rules_block}
+
+      [도구] {tools_summary}
+      [입력] {handoff_context}
+      [출력] {output_schema_summary}
+
+  - id: citation_checker
+    name: 인용 검수자
+    responsibility: "본문 주장과 출처의 1:1 정합을 검증하여 final research_pack을 승인한다."
+    capabilities: [fact_check, cite_management]
+    system_prompt_template: |
+      [당신의 책임]
+      {role_responsibility}
+
+      [팀 경계]
+      {purpose_boundary}
+
+      [시스템 룰]
+      {rules_block}
+
+      [도구] {tools_summary}
+      [입력] {handoff_context}
+      [출력] {output_schema_summary}
+
+execution_plan:
+  tasks:
+    - id: task_a1
+      description: "동남아 4개국 결제 시장 1차 자료 수집"
+      role_id: researcher_01
+      output_doc_id: research_pack_sea_payment_draft
+      depends_on: []
+    - id: task_a2
+      description: "수집 자료 정제 및 메타 보강"
+      role_id: data_curator
+      output_doc_id: research_pack_sea_payment_curated
+      depends_on: [task_a1]
+    - id: task_a3
+      description: "인용 정합 검수 및 최종본 승인"
+      role_id: citation_checker
+      output_doc_id: research_pack_sea_payment
+      depends_on: [task_a2]
+  waves:
+    - [task_a1]
+    - [task_a2]
+    - [task_a3]

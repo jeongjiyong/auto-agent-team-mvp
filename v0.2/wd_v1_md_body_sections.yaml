@@ -1,0 +1,81 @@
+# WD v1 (.wd.md) — 본문 섹션 요구사항
+#
+# 본문 검증 규칙:
+#  1. H1 (= title) 정확히 1개 — 첫 비-공백 줄에서 시작.
+#  2. H1 직후 blockquote (= summary) 1단락 — 비어 있으면 실패.
+#  3. Purpose별 required_h2 헤더가 *정확히 일치*하는 이름으로 모두 존재.
+#  4. 헤더 이름은 case-sensitive (Title Case 그대로).
+#  5. 각 H2 아래 본문이 비어 있지 않을 것 (공백/주석만은 실패).
+#  6. 'list_h2'로 지정된 H2는 본문이 markdown 불릿 리스트(- ...)이고 1건 이상 (필수 ≥1) 또는 빈 리스트 허용 표시.
+#
+# 비고:
+#  - 구조화 데이터(sources, options, risks, requirements, tests, results, defects, sign_off)는
+#    frontmatter에 두기로 결정(WD_Format_Comparison.md §3).
+#  - 본문은 *narrative + 단순 리스트* 만 다룬다.
+
+version: "1.0"
+created_at: "2026-05-21"
+
+purposes:
+
+  research:
+    required_h2:    [Scope, Methodology, Findings, Gaps]
+    list_h2:
+      Findings:     { min_items: 1 }
+      Gaps:         { min_items: 0 }
+    narrative_h2:   [Scope, Methodology]
+
+  analysis:
+    required_h2:    [Data Summary, Methods, Insights, Caveats]
+    list_h2:
+      Insights:     { min_items: 1 }
+      Caveats:      { min_items: 0 }
+    narrative_h2:   [Data Summary, Methods]
+
+  planning:
+    required_h2:    [Goals, Recommendation]
+    list_h2:
+      Goals:        { min_items: 1 }
+    narrative_h2:   [Recommendation]
+    # 'options', 'risks' 는 frontmatter
+
+  design:
+    required_h2:    [Options, Chosen Design, Trade-offs]
+    list_h2:
+      Options:      { min_items: 1 }
+      Trade-offs:   { min_items: 1 }
+    narrative_h2:   [Chosen Design]
+    # 'requirements' 는 frontmatter
+
+  development:
+    required_h2:    [Scope, Implementation Notes, Known Issues]
+    list_h2:
+      Known Issues: { min_items: 0 }
+    narrative_h2:   [Scope, Implementation Notes]
+    # 'tests' 는 frontmatter
+
+  testing:
+    required_h2:    [Test Plan]
+    list_h2:        {}
+    narrative_h2:   [Test Plan]
+    # 'results', 'defects', 'sign_off' 모두 frontmatter
+
+  delivery:
+    required_h2:    [Overview, Usage, Release Notes]
+    list_h2:        {}
+    narrative_h2:   [Overview, Usage, Release Notes]
+
+# Canonical Form (hash 계산용):
+canonical_form:
+  frontmatter:
+    - "YAML 키를 알파벳 정렬"
+    - "스칼라는 인용 일관성 (문자열 더블 쿼트로 통일)"
+    - "줄 끝 LF, 트레일링 공백 제거"
+  body:
+    - "줄 끝을 LF로 통일"
+    - "각 줄의 트레일링 공백 제거"
+    - "3줄 이상 연속 빈 줄은 2줄로 축약"
+    - "파일 처음과 끝의 공백 제거"
+  hash:
+    algo: "SHA-256"
+    input: "canonical_frontmatter + '\\n---BODY---\\n' + canonical_body"

@@ -1,0 +1,75 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Run Report — v07_cost_card_demo</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { margin-bottom: 0.3rem }
+  .meta { color: #666; font-size: 0.9em; }
+  .cost-card { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin: 1rem 0;
+                padding: 1rem; background: #f5f7fa; border: 1px solid #d6dae0; border-radius: 6px; }
+  .cost-card .item { text-align: center; }
+  .cost-card .label { font-size: 0.75em; color: #555; text-transform: uppercase; letter-spacing: 0.05em; }
+  .cost-card .value { font-size: 1.4em; font-weight: 600; color: #2c3e50; margin-top: 0.2rem; }
+  .cost-card .cap { font-size: 0.75em; color: #999; }
+  .cost-card .warn { color: #c0392b; }
+  .gantt { border: 1px solid #ddd; padding: 1rem; margin: 1rem 0; background: #fafafa; }
+  .gantt-row { display: flex; align-items: center; margin: 0.3rem 0; }
+  .gantt-label { width: 18rem; font-size: 0.85em; }
+  .gantt-bar  { height: 18px; background: linear-gradient(90deg, #4a90e2, #357ab8); border-radius: 3px; }
+  .gantt-bar.failed { background: linear-gradient(90deg, #e74c3c, #c0392b); }
+  .wd-tree li { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .wd-tree .status-final     { color: #2c8f4a; }
+  .wd-tree .status-superseded{ color: #999; text-decoration: line-through; }
+  .wd-tree .status-failed    { color: #c0392b; font-weight: bold; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #ddd; padding: 4px 8px; font-size: 0.9em; }
+  th { background: #f2f2f2; }
+</style>
+
+<h1>Run Report — v07_cost_card_demo</h1>
+<div class="meta">Generated at 2026-05-20T23:18:33Z · Adapter: <b>langgraph</b> · Provider: <b>mock</b></div>
+
+<div class="cost-card">
+  <div class="item">
+    <div class="label">Tokens</div>
+    <div class="value">1,178</div>
+    <div class="cap">cap 500,000 · 0.2%</div>
+  </div>
+  <div class="item">
+    <div class="label">Cost (USD)</div>
+    <div class="value">$0.0000</div>
+    <div class="cap">cap $5.00 · 0.0%</div>
+  </div>
+  <div class="item">
+    <div class="label">Elapsed</div>
+    <div class="value">0.0m</div>
+    <div class="cap">cap 60m</div>
+  </div>
+  <div class="item">
+    <div class="label">LLM Calls</div>
+    <div class="value">3</div>
+    <div class="cap">cache hit 0%</div>
+  </div>
+</div>
+
+<h2>Task Timeline (Gantt)</h2>
+<div class="gantt">
+<div class="gantt-row"><span class="gantt-label">task_a1 · (see agent_instance)</span><span class="gantt-bar " style="margin-left:0.0%; width:26.7%"></span></div>
+<div class="gantt-row"><span class="gantt-label">task_a2 · (see agent_instance)</span><span class="gantt-bar " style="margin-left:26.7%; width:26.7%"></span></div>
+<div class="gantt-row"><span class="gantt-label">task_a3 · (see agent_instance)</span><span class="gantt-bar " style="margin-left:53.3%; width:26.7%"></span></div>
+</div>
+
+<h2>Work Document Tree</h2>
+<ul class="wd-tree">
+<li class="status-final">research_pack_sea_payment_draft v1 [final] — e4c97b2d9beb…</li>
+<li class="status-final">research_pack_sea_payment_curated v1 [final] — ed9fe966222a…</li>
+<li class="status-final">research_pack_sea_payment v1 [final] — 3c3ee0efd83f…</li>
+</ul>
+
+<h2>Rules &amp; Evaluator</h2>
+<table>
+<tr><th>WD</th><th>Status</th><th>Rules applied</th><th>Hash (head)</th></tr>
+<tr><td>research_pack_sea_payment_draft v1</td><td>final</td><td>base.cite_sources, base.no_fabrication, base.schema_conformance, base.reviewer_required, base.tool_allowlist, base.no_secret_leak, base.bounded_runtime, base.observability</td><td>e4c97b2d9bebdbb6…</td></tr>
+<tr><td>research_pack_sea_payment_curated v1</td><td>final</td><td>base.cite_sources, base.no_fabrication, base.schema_conformance, base.reviewer_required, base.tool_allowlist, base.no_secret_leak, base.bounded_runtime, base.observability</td><td>ed9fe966222a0346…</td></tr>
+<tr><td>research_pack_sea_payment v1</td><td>final</td><td>base.cite_sources, base.no_fabrication, base.schema_conformance, base.reviewer_required, base.tool_allowlist, base.no_secret_leak, base.bounded_runtime, base.observability</td><td>3c3ee0efd83f4a2c…</td></tr>
+</table>
